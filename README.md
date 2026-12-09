@@ -1,4 +1,6 @@
-# Reservas del Laboratorio de IA
+# Reservas · Laboratorio de Inteligencia Artificial
+
+Universidad de Antioquia · Facultad de Medicina · Aula 234
 
 Aplicación web para reservar los equipos y espacios del laboratorio:
 
@@ -17,8 +19,8 @@ Aplicación web para reservar los equipos y espacios del laboratorio:
 - **Bloqueo en el servidor**: aunque dos personas reserven al mismo tiempo, el servidor vuelve a verificar con un candado (`LockService`). Nunca quedan dos reservas cruzadas.
 - **Disponibilidad de todos los recursos** para el horario elegido (útil si el que querías está ocupado).
 - **Estado en este momento**: luz verde/roja de cada recurso, “libre hasta…” u “ocupado hasta…”.
-- **Agenda del día**: línea de tiempo por recurso. Clic en verde = reservar ese espacio; clic en rojo = ver detalle o cancelar.
-- **Panel y filtros**: rango de fechas, franja horaria, tipo, recurso, reservado/libre, duración mínima libre y búsqueda por texto. Incluye estadísticas de ocupación y **exportación a CSV** (Excel).
+- **Calendario** con vistas **Día, Semana, Mes y Año**, para todos los recursos o para uno solo. Clic en un espacio libre = se llena el formulario; clic en una reserva = ver detalle o cancelar. En Mes y Año cada día se colorea según qué tan ocupado está.
+- **Consultar reservas**: rango de fechas, franja horaria, tipo, recurso, reservado/libre, duración mínima libre y búsqueda por texto. Incluye estadísticas de ocupación y **exportación a CSV** (Excel).
 - **Cancelación con código**: al reservar se da un código de 6 caracteres (y se envía por correo). La administración puede cancelar cualquier reserva con su clave.
 - **Correos automáticos** de confirmación y cancelación desde la cuenta Gmail del laboratorio.
 - Los correos y códigos **nunca** se muestran públicamente; solo quedan en la hoja de cálculo.
@@ -72,7 +74,7 @@ API_URL: "https://script.google.com/macros/s/AKfy..../exec",
 ### Paso 3 · Publicar en GitHub Pages
 
 1. En GitHub (cuenta del laboratorio): **New repository**, p. ej. `reservas-lab`, **Public** (GitHub Pages gratis requiere repositorio público en cuentas gratuitas).
-2. **Add file → Upload files** y sube **todo el contenido de esta carpeta** (`index.html`, `app.js`, `styles.css`, `config.js`, `.nojekyll`, `README.md` y la carpeta `apps-script`). **Commit changes**.
+2. **Add file → Upload files** y **arrastra** todo el contenido de esta carpeta (`index.html`, `app.js`, `styles.css`, `config.js`, `.nojekyll`, `README.md` y las carpetas `img` y `apps-script`). **Commit changes**.
 3. **Settings → Pages** → *Source*: **Deploy from a branch** → *Branch*: `main` / `(root)` → **Save**.
 4. En 1–2 minutos la app estará en: `https://USUARIO.github.io/reservas-lab/`
 
@@ -85,8 +87,8 @@ Comparte ese enlace con el equipo (o pon un código QR en cada equipo apuntando 
 ## Uso diario
 
 - **Reservar**: pestaña *Nueva reserva*. Si el semáforo está en 🔴, elige otro horario u otro recurso libre de la lista.
-- **Cancelar**: en *Agenda* o *Panel*, abre la reserva → *Cancelar reserva* → escribe el código (o la clave de administración).
-- **Ver qué está libre**: *Panel* → *Mostrar: Solo libre* → ajusta fechas, franja y duración mínima (p. ej. “Workstation, 4 h o más, esta semana”).
+- **Cancelar**: en el calendario o en *Consultar reservas*, abre la reserva → *Cancelar reserva* → escribe el código (o la clave de administración).
+- **Ver qué está libre**: usa el calendario, o *Consultar reservas* → *Mostrar: Solo libre* → ajusta fechas, franja y duración mínima (p. ej. “Workstation, 4 h o más, esta semana”).
 - **Historial completo** (incluidas canceladas y correos): directamente en la hoja de Google Sheets.
 
 ## Personalizar
@@ -98,6 +100,7 @@ Comparte ese enlace con el equipo (o pon un código QR en cada equipo apuntando 
 | Bloques de 15 o 60 minutos | `INTERVALO_MIN` en ambos archivos |
 | Cambiar lista de actividades | `ACTIVIDADES` en `config.js` |
 | Colores | variables al inicio de `styles.css` |
+| Logo, facultad, aula | `LOGO`, `INSTITUCION`, `FACULTAD`, `UBICACION` en `config.js` |
 
 **Importante:** cada vez que modifiques `Code.gs`, ve a **Implementar → Gestionar implementaciones → ✏️ Editar → Versión: Nueva versión → Implementar**. Así la URL sigue siendo la misma y se aplican los cambios.
 

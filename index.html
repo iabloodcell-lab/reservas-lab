@@ -2,18 +2,22 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reservas · Laboratorio de IA</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔬</text></svg>">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6e43">
+  <title>Reservas · Laboratorio de IA · UdeA</title>
+  <link rel="icon" href="img/logo-udea.png">
+  <link rel="apple-touch-icon" href="img/logo-udea.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="topbar"></div>
   <header class="top">
     <div class="brand">
-      <div class="logo">IA</div>
-      <div>
-        <h1 id="labName">Reservas del laboratorio</h1>
-        <p class="sub">Equipos y espacios · reserva, consulta y disponibilidad</p>
+      <img id="logo" class="logo" src="img/logo-udea.png" alt="Universidad de Antioquia">
+      <div class="brand-text">
+        <p class="inst" id="inst">Universidad de Antioquia · Facultad de Medicina</p>
+        <h1 id="labName">Laboratorio de Inteligencia Artificial</h1>
+        <p class="sub"><span id="ubicacion">Aula 234</span> · Reserva de equipos y espacios</p>
       </div>
     </div>
     <span id="modeBadge" class="badge"></span>
@@ -28,17 +32,19 @@
   </section>
 
   <nav class="tabs" role="tablist">
-    <button data-tab="reservar" class="active" role="tab">➕ Nueva reserva</button>
-    <button data-tab="agenda" role="tab">📅 Agenda del día</button>
-    <button data-tab="panel" role="tab">📊 Panel y filtros</button>
+    <button data-tab="reservar" class="active" role="tab"><span class="ti">＋</span> Reservar</button>
+    <button data-tab="panel" role="tab"><span class="ti">⌕</span> Consultar reservas</button>
   </nav>
 
   <main>
-    <!-- ============ NUEVA RESERVA ============ -->
+    <!-- ======================= RESERVAR ======================= -->
     <section id="tab-reservar" class="tab active">
-      <div class="grid2">
-        <form id="form" class="card" novalidate autocomplete="on">
-          <h2>Nueva reserva</h2>
+      <div class="reserve-layout">
+        <form id="form" class="card form-card" novalidate autocomplete="on">
+          <div class="card-head">
+            <h2>Nueva reserva</h2>
+            <p class="muted small">Elige el equipo y el horario; el semáforo te dice si está libre.</p>
+          </div>
 
           <label>Equipo o espacio
             <select id="fRecurso" required></select>
@@ -63,7 +69,7 @@
               <input id="fNombre" required maxlength="80" placeholder="Nombre y apellido" autocomplete="name">
             </label>
             <label>Correo
-              <input type="email" id="fCorreo" required maxlength="120" placeholder="nombre@correo.com" autocomplete="email">
+              <input type="email" id="fCorreo" required maxlength="120" placeholder="nombre@udea.edu.co" autocomplete="email">
             </label>
           </div>
 
@@ -71,78 +77,90 @@
             <select id="fActividad" required></select>
           </label>
 
-          <label>Descripción / proyecto <span class="muted">(opcional)</span>
-            <textarea id="fDesc" rows="3" maxlength="500" placeholder="Ej.: Captura de muestras del proyecto X, entrenamiento de la red Y…"></textarea>
+          <label>Descripción o proyecto <span class="opt">opcional</span>
+            <textarea id="fDesc" rows="2" maxlength="500" placeholder="Ej.: captura de muestras del proyecto X, entrenamiento de la red Y…"></textarea>
           </label>
 
           <p id="formHint" class="hint"></p>
           <button type="submit" id="btnReservar" class="btn primary big" disabled>Reservar</button>
         </form>
 
-        <div class="card">
-          <h2>Disponibilidad en ese horario</h2>
-          <p class="muted small">Todos los recursos para la fecha y hora elegidas. Toca uno para seleccionarlo.</p>
-          <ul id="dispoList" class="dispo"></ul>
+        <div class="side">
+          <div class="card cal-card">
+            <div class="cal-toolbar">
+              <div class="seg" id="calVista" role="tablist" aria-label="Vista del calendario">
+                <button data-v="dia">Día</button>
+                <button data-v="semana">Semana</button>
+                <button data-v="mes">Mes</button>
+                <button data-v="anio">Año</button>
+              </div>
+              <select id="calRecurso" class="cal-recurso" aria-label="Recurso a mostrar"></select>
+            </div>
+            <div class="cal-nav">
+              <button class="icon-btn" id="calPrev" aria-label="Anterior">‹</button>
+              <h3 id="calTitulo"></h3>
+              <button class="icon-btn" id="calNext" aria-label="Siguiente">›</button>
+              <button class="btn ghost sm" id="calHoy">Hoy</button>
+            </div>
+            <div id="calBody" class="cal-body"></div>
+            <div id="calLegend" class="cal-legend"></div>
+          </div>
 
-          <h3 id="dayTitle" class="day-title"></h3>
-          <div id="miniDay"></div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Disponibilidad en el horario elegido</h2>
+              <p class="muted small" id="dispoSub">Toca un recurso para seleccionarlo.</p>
+            </div>
+            <ul id="dispoList" class="dispo"></ul>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ============ AGENDA ============ -->
-    <section id="tab-agenda" class="tab">
-      <div class="card">
-        <div class="agenda-head">
-          <div class="date-nav">
-            <button class="btn" id="agPrev" title="Día anterior">‹</button>
-            <input type="date" id="agFecha">
-            <button class="btn" id="agNext" title="Día siguiente">›</button>
-            <button class="btn" id="agHoy">Hoy</button>
-          </div>
-          <h2 id="agTitulo"></h2>
-          <div class="legend">
-            <span><i class="lg free"></i>Libre</span>
-            <span><i class="lg busy"></i>Reservado</span>
-            <span><i class="lg past"></i>Ya pasó</span>
-          </div>
-        </div>
-        <div id="agenda"></div>
-        <p class="muted small">Haz clic en un espacio libre (verde) para reservarlo, o en una reserva (rojo) para ver el detalle o cancelarla.</p>
-      </div>
-    </section>
-
-    <!-- ============ PANEL ============ -->
+    <!-- ======================= CONSULTAR ======================= -->
     <section id="tab-panel" class="tab">
+      <div class="section-head">
+        <h2>Consultar reservas y disponibilidad</h2>
+        <p class="muted">Busca por fechas, equipo, franja horaria o persona. Puedes reservar directamente desde un espacio libre o exportar los resultados.</p>
+      </div>
+
       <div class="card filters">
-        <label>Desde <input type="date" id="pDesde"></label>
-        <label>Hasta <input type="date" id="pHasta"></label>
-        <label>Franja desde <select id="pHIni"></select></label>
-        <label>Franja hasta <select id="pHFin"></select></label>
-        <label>Tipo <select id="pTipo"><option value="">Todos</option></select></label>
-        <label>Recurso <select id="pRecurso"><option value="">Todos</option></select></label>
-        <label>Mostrar
-          <select id="pEstado">
-            <option value="todos">Reservado y libre</option>
-            <option value="reservado">Solo reservado 🔴</option>
-            <option value="libre">Solo libre 🟢</option>
-          </select>
-        </label>
-        <label>Duración mínima libre
-          <select id="pMinLibre">
-            <option value="0">Cualquiera</option>
-            <option value="60">1 h o más</option>
-            <option value="120">2 h o más</option>
-            <option value="240">4 h o más</option>
-          </select>
-        </label>
-        <label class="grow">Buscar
-          <input id="pBuscar" placeholder="Responsable, actividad, proyecto…">
-        </label>
-        <div class="filter-actions">
-          <button id="pSemana" class="btn" type="button">Esta semana</button>
-          <button id="pMes" class="btn" type="button">Próximos 30 días</button>
-          <button id="pExport" class="btn" type="button">⬇ Exportar CSV</button>
+        <div class="quick">
+          <button class="chip" data-rango="hoy" type="button">Hoy</button>
+          <button class="chip" data-rango="manana" type="button">Mañana</button>
+          <button class="chip active" data-rango="semana" type="button">Esta semana</button>
+          <button class="chip" data-rango="prox7" type="button">Próximos 7 días</button>
+          <button class="chip" data-rango="mes" type="button">Próximos 30 días</button>
+        </div>
+        <div class="filter-grid">
+          <label>Desde <input type="date" id="pDesde"></label>
+          <label>Hasta <input type="date" id="pHasta"></label>
+          <label>Franja desde <select id="pHIni"></select></label>
+          <label>Franja hasta <select id="pHFin"></select></label>
+          <label>Tipo <select id="pTipo"><option value="">Todos</option></select></label>
+          <label>Recurso <select id="pRecurso"><option value="">Todos</option></select></label>
+          <label>Mostrar
+            <select id="pEstado">
+              <option value="todos">Reservado y libre</option>
+              <option value="reservado">Solo reservado</option>
+              <option value="libre">Solo libre</option>
+            </select>
+          </label>
+          <label>Libre al menos
+            <select id="pMinLibre">
+              <option value="0">Cualquier duración</option>
+              <option value="60">1 hora</option>
+              <option value="120">2 horas</option>
+              <option value="240">4 horas</option>
+            </select>
+          </label>
+          <label class="span2">Buscar
+            <input id="pBuscar" type="search" placeholder="Responsable, actividad, proyecto…">
+          </label>
+          <div class="filter-actions span2">
+            <button id="pLimpiar" class="btn ghost" type="button">Limpiar filtros</button>
+            <button id="pExport" class="btn" type="button">⬇ Exportar a Excel (CSV)</button>
+          </div>
         </div>
       </div>
 
@@ -160,13 +178,18 @@
             <tbody></tbody>
           </table>
         </div>
-        <p id="pVacio" class="muted center" hidden>No hay resultados con esos filtros.</p>
+        <p id="pVacio" class="empty" hidden>No hay resultados con esos filtros.</p>
       </div>
     </section>
   </main>
 
-  <footer class="foot muted small">
-    <span id="footLab"></span> · Los horarios se muestran en la hora local de tu equipo.
+  <footer class="foot">
+    <img src="img/logo-udea.png" alt="" class="foot-logo">
+    <div>
+      <strong id="footInst">Universidad de Antioquia</strong><br>
+      <span id="footLab"></span><br>
+      <span class="muted small">Los horarios se muestran en la hora local de tu dispositivo.</span>
+    </div>
   </footer>
 
   <div id="modal" class="modal" hidden>
