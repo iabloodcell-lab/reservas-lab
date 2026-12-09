@@ -22,8 +22,8 @@ window.APP_CONFIG = {
 
   // Equipos y espacios. Los "id" deben coincidir con los de Code.gs
   RECURSOS: [
-    { id: "MIC-1", nombre: "Microscopio 1",      tipo: "Microscopio", icono: "🔬" },
-    { id: "MIC-2", nombre: "Microscopio 2",      tipo: "Microscopio", icono: "🔬" },
+    { id: "MIC-1", nombre: "Microscopio 1 - Leica",      tipo: "Microscopio", icono: "🔬" },
+    { id: "MIC-2", nombre: "Microscopio 2 - Nikon",      tipo: "Microscopio", icono: "🔬" },
     { id: "WS-1",  nombre: "Workstation 1",      tipo: "Workstation", icono: "🖥️" },
     { id: "WS-2",  nombre: "Workstation 2",      tipo: "Workstation", icono: "🖥️" },
     { id: "PC-1",  nombre: "PC de escritorio",   tipo: "Computador",  icono: "💻" },
