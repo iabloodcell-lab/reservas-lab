@@ -33,6 +33,20 @@
     largo ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' });
   const fmtDur = min => { const h = Math.floor(min / 60), m = min % 60; return h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`; };
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  /** Hora en formato 12 h: "1:30 PM". corto=true → "1 PM" si es en punto. */
+  const fmtHora = (t, corto) => {
+    const m = typeof t === 'number' ? t : toMin(t);
+    const h = Math.floor(m / 60), mi = m % 60;
+    const h12 = h % 12 || 12, ap = h < 12 || h === 24 ? 'AM' : 'PM';
+    return corto && !mi ? `${h12} ${ap}` : `${h12}:${pad(mi)} ${ap}`;
+  };
+  /** Rango "9:00 – 11:30 AM" o "11:00 AM – 1:00 PM". */
+  const fmtRango = (a, b) => {
+    const A = toMin(a), B = toMin(b);
+    const pa = A < 720 ? 'AM' : 'PM', pb = B < 720 ? 'AM' : 'PM';
+    const s = m => `${Math.floor(m / 60) % 12 || 12}:${pad(m % 60)}`;
+    return pa === pb ? `${s(A)} – ${s(B)} ${pb}` : `${s(A)} ${pa} – ${s(B)} ${pb}`;
+  };
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const DOW = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   const esMovil = () => window.matchMedia('(max-width: 600px)').matches;
@@ -68,7 +82,7 @@
     if (!r.inicio || !r.fin) { e.push('Selecciona el horario.'); return e; }
     const i = toMin(r.inicio), f = toMin(r.fin);
     if (f <= i) e.push('La hora final debe ser posterior a la inicial.');
-    if (i < AP || f > CI) e.push(`El horario permitido es de ${CFG.HORA_APERTURA} a ${CFG.HORA_CIERRE}.`);
+    if (i < AP || f > CI) e.push(`El horario permitido es de ${fmtHora(CFG.HORA_APERTURA)} a ${fmtHora(CFG.HORA_CIERRE)}.`);
     if (r.fecha < hoy() || (r.fecha === hoy() && i < minInicioHoy())) e.push('Ese horario ya pasó.');
     if (diasEntre(hoy(), r.fecha) > MAX_DIAS) e.push(`Solo se puede reservar con hasta ${MAX_DIAS} días de anticipación.`);
     return e;
@@ -134,7 +148,7 @@
       if (errs.length) throw new Error(errs.join(' '));
       const all = this._all();
       const c = all.find(x => x.estado === 'activa' && solapa(x, d));
-      if (c) throw new Error(`${R[c.recurso].nombre} ya está reservado de ${c.inicio} a ${c.fin} por ${c.nombre}.`);
+      if (c) throw new Error(`${R[c.recurso].nombre} ya está reservado de ${fmtRango(c.inicio, c.fin)} por ${c.nombre}.`);
       const r = { ...d, id: 'R' + Date.now().toString(36).toUpperCase(), codigo: nuevoCodigo(), estado: 'activa', creado: new Date().toISOString() };
       all.push(r);
       this._save(all);
@@ -197,7 +211,7 @@
   }
   const opcionesHora = (desde, hasta) => {
     const o = [];
-    for (let m = desde; m <= hasta; m += STEP) o.push(`<option value="${toHHMM(m)}">${toHHMM(m)}</option>`);
+    for (let m = desde; m <= hasta; m += STEP) o.push(`<option value="${toHHMM(m)}">${fmtHora(m)}</option>`);
     return o.join('');
   };
 
@@ -209,7 +223,7 @@
       <h2>${rc.icono || ''} ${esc(rc.nombre)}</h2>
       <dl>
         <dt>Fecha</dt><dd>${esc(cap(fmtFecha(r.fecha, true)))}</dd>
-        <dt>Horario</dt><dd>${esc(r.inicio)} – ${esc(r.fin)} (${fmtDur(toMin(r.fin) - toMin(r.inicio))})</dd>
+        <dt>Horario</dt><dd>${esc(fmtRango(r.inicio, r.fin))} (${fmtDur(toMin(r.fin) - toMin(r.inicio))})</dd>
         <dt>Responsable</dt><dd>${esc(r.nombre)}</dd>
         <dt>Actividad</dt><dd>${esc(r.actividad)}</dd>
         ${r.descripcion ? `<dt>Detalle</dt><dd>${esc(r.descripcion)}</dd>` : ''}
@@ -225,7 +239,7 @@
   function pedirCodigo(r) {
     modal(`
       <h2>Cancelar reserva</h2>
-      <p class="muted">${esc(R[r.recurso]?.nombre || r.recurso)} · ${esc(fmtFecha(r.fecha))} · ${esc(r.inicio)}–${esc(r.fin)}</p>
+      <p class="muted">${esc(R[r.recurso]?.nombre || r.recurso)} · ${esc(fmtFecha(r.fecha))} · ${esc(fmtRango(r.inicio, r.fin))}</p>
       <label style="margin-top:1rem">Código de cancelación
         <input id="mCodigo" maxlength="40" placeholder="Ej.: K7P2QX" autocomplete="off">
       </label>
@@ -260,7 +274,7 @@
   async function renderAhora() {
     const d = new Date();
     $('#nowClock').textContent = cap(d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })) +
-      ' · ' + d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+      ' · ' + fmtHora(d.getHours() * 60 + d.getMinutes());
     let rs = [];
     try { rs = await store.dia(hoy()); } catch { /* se informa en otras vistas */ }
     const now = ahoraMin();
@@ -273,10 +287,10 @@
       else if (actual) {
         let hasta = toMin(actual.fin);
         for (const r of delDia) if (toMin(r.inicio) === hasta) hasta = toMin(r.fin);
-        color = 'red'; txt = `Ocupado hasta ${toHHMM(hasta)} · ${actual.nombre}`;
+        color = 'red'; txt = `Ocupado hasta ${fmtHora(hasta)} · ${actual.nombre}`;
       } else {
         const prox = delDia.find(r => toMin(r.inicio) > now);
-        color = 'green'; txt = prox ? `Libre hasta ${prox.inicio}` : 'Libre el resto del día';
+        color = prox ? 'yellow' : 'green'; txt = prox ? `Libre hasta ${fmtHora(prox.inicio)}` : 'Libre el resto del día';
       }
       return `<div class="now-item ${color}" data-id="${rc.id}" title="${esc(rc.nombre + ': ' + txt)}">
         <div class="top-line"><span class="dot ${color}"></span><span class="name">${rc.icono || ''} ${esc(rc.nombre)}</span></div>
@@ -371,12 +385,12 @@
     if (id !== reqId) return;
 
     $('#dispoSub').textContent = errHorario.length ? 'Elige una fecha y un horario válidos.'
-      : `${cap(fmtFecha(d.fecha))} · ${d.inicio}–${d.fin}. Toca un recurso para seleccionarlo.`;
+      : `${cap(fmtFecha(d.fecha))} · ${fmtRango(d.inicio, d.fin)}. Toca un recurso para seleccionarlo.`;
     $('#dispoList').innerHTML = RECURSOS.map(rc => {
       const choques = errHorario.length ? [] : reservas.filter(r => solapa(r, { ...d, recurso: rc.id }));
       const color = errHorario.length ? 'gray' : choques.length ? 'red' : 'green';
       const tx = errHorario.length ? '—' : choques.length
-        ? choques.map(c => esc(`Ocupado ${c.inicio}–${c.fin} · ${c.nombre}`)).join('<br>') : 'Disponible';
+        ? choques.map(c => esc(`Ocupado ${fmtRango(c.inicio, c.fin)} · ${c.nombre}`)).join('<br>') : 'Disponible';
       return `<li data-id="${rc.id}" class="${rc.id === d.recurso ? 'sel' : ''}">
         <span class="dot ${color}"></span>
         <span class="info"><span class="nm">${rc.icono || ''} ${esc(rc.nombre)}</span><span class="tx ${choques.length ? 'busy' : ''}">${tx}</span></span></li>`;
@@ -393,12 +407,12 @@
       if (choques.length) {
         dispoEstado = 'rojo';
         pintarSemaforo('rojo', `Ocupado · ${R[d.recurso].nombre}`,
-          choques.map(c => `Reservado de <b>${esc(c.inicio)}</b> a <b>${esc(c.fin)}</b> por ${esc(c.nombre)} (${esc(c.actividad)})`).join('<br>') +
+          choques.map(c => `Reservado de <b>${esc(fmtHora(c.inicio))}</b> a <b>${esc(fmtHora(c.fin))}</b> por ${esc(c.nombre)} (${esc(c.actividad)})`).join('<br>') +
           '<br>Elige otro horario en el calendario o un recurso libre.');
       } else {
         dispoEstado = 'verde';
         pintarSemaforo('verde', `Disponible · ${R[d.recurso].nombre}`,
-          `${esc(cap(fmtFecha(d.fecha, true)))}, de ${esc(d.inicio)} a ${esc(d.fin)} (${fmtDur(toMin(d.fin) - toMin(d.inicio))}).`);
+          `${esc(cap(fmtFecha(d.fecha, true)))}, de ${esc(fmtHora(d.inicio))} a ${esc(fmtHora(d.fin))} (${fmtDur(toMin(d.fin) - toMin(d.inicio))}).`);
       }
     }
     actualizarBoton();
@@ -456,7 +470,7 @@
         <dl>
           <dt>Recurso</dt><dd>${esc(R[d.recurso].nombre)}</dd>
           <dt>Fecha</dt><dd>${esc(cap(fmtFecha(d.fecha, true)))}</dd>
-          <dt>Horario</dt><dd>${esc(d.inicio)} – ${esc(d.fin)}</dd>
+          <dt>Horario</dt><dd>${esc(fmtRango(d.inicio, d.fin))}</dd>
           <dt>Actividad</dt><dd>${esc(d.actividad)}</dd>
           <dt>Lugar</dt><dd>${esc(UBIC)} · ${esc(FAC)}</dd>
         </dl>
@@ -575,14 +589,16 @@
     const choques = sel ? rs.filter(r => solapa(r, sel)).map(r => r.id) : [];
 
     let h = `<div class="tl" style="--hours:${JORNADA / 60}"><div class="tl-inner">`;
-    h += `<div class="tl-row tl-head"><div class="tl-label"></div><div class="tl-track">${horas.map(m => `<span class="tl-hour" style="left:${pct(m)}">${toHHMM(m)}</span>`).join('')}</div></div>`;
+    h += `<div class="tl-row tl-head"><div class="tl-label"></div><div class="tl-track">${horas.map(m => `<span class="tl-hour" style="left:${pct(m)}">${fmtHora(m, true)}</span>`).join('')}</div></div>`;
     for (const rc of RECURSOS) {
       const lista = rs.filter(r => r.recurso === rc.id && r.fecha === fecha).sort((x, y) => x.inicio.localeCompare(y.inicio));
       const ocupadoAhora = esHoy && lista.some(r => toMin(r.inicio) <= now && now < toMin(r.fin));
-      const luz = !esHoy || now < AP || now >= CI ? '' : `<span class="dot ${ocupadoAhora ? 'red' : 'green'}"></span>`;
+      const luego = lista.some(r => toMin(r.inicio) > now);
+      const luz = !esHoy || now < AP || now >= CI ? ''
+        : `<span class="dot ${ocupadoAhora ? 'red' : luego ? 'yellow' : 'green'}" title="${ocupadoAhora ? 'Ocupado ahora' : luego ? 'Libre por un tiempo' : 'Libre el resto del día'}"></span>`;
       const bloques = lista.map(r => {
         const i = Math.max(toMin(r.inicio), AP), f = Math.min(toMin(r.fin), CI);
-        return `<div class="tl-block${choques.includes(r.id) ? ' sel' : ''}" data-id="${esc(r.id)}" style="left:${pct(i)};width:calc(${pct(f)} - ${pct(i)})" title="${esc(`${r.inicio}–${r.fin} · ${r.nombre} · ${r.actividad}`)}">${esc(r.inicio)}–${esc(r.fin)} · ${esc(r.nombre)}</div>`;
+        return `<div class="tl-block${choques.includes(r.id) ? ' sel' : ''}" data-id="${esc(r.id)}" style="left:${pct(i)};width:calc(${pct(f)} - ${pct(i)})" title="${esc(`${fmtRango(r.inicio, r.fin)} · ${r.nombre} · ${r.actividad}`)}">${esc(fmtRango(r.inicio, r.fin))} · ${esc(r.nombre)}</div>`;
       }).join('');
       const pick = sel && sel.recurso === rc.id && sel.fecha === fecha
         ? `<div class="tl-pick" style="left:${pct(toMin(sel.inicio))};width:calc(${pct(toMin(sel.fin))} - ${pct(toMin(sel.inicio))})"></div>` : '';
@@ -612,7 +628,7 @@
     let h = `<div class="wk"><div class="wk-grid" style="--hh:${HH}px"><div></div>`;
     h += dias.map((d, i) => `<div class="wk-dh${d === hoy() ? ' today' : ''}${sel && sel.fecha === d ? ' selday' : ''}" data-dia="${d}" title="Ver el día">${DOW[i]}<b>${dateOf(d).getDate()}</b></div>`).join('');
     h += `<div class="wk-times" style="height:${alto}px">`;
-    for (let m = Math.ceil(AP / 60) * 60 + 60; m < CI; m += 60) h += `<span style="top:${y(m)}px">${toHHMM(m)}</span>`;
+    for (let m = Math.ceil(AP / 60) * 60 + 60; m < CI; m += 60) h += `<span style="top:${y(m)}px">${fmtHora(m, true)}</span>`;
     h += `</div>`;
 
     for (const d of dias) {
@@ -626,7 +642,7 @@
           const n = new Set(rs.filter(r => r.fecha === d && toMin(r.inicio) < m + STEP && toMin(r.fin) > m).map(r => r.recurso)).size;
           if (n) {
             const lv = nivel(n / nRec);
-            col += `<div class="wk-heat lv${lv}" style="top:${y(m) + 1}px;height:${STEP / 60 * HH - 2}px" title="${toHHMM(m)}: ${n} de ${nRec} ocupados">${n !== prev ? `<span>${n}/${nRec}</span>` : ''}</div>`;
+            col += `<div class="wk-heat lv${lv}" style="top:${y(m) + 1}px;height:${STEP / 60 * HH - 2}px" title="${fmtHora(m)}: ${n} de ${nRec} ocupados">${n !== prev ? `<span>${n}/${nRec}</span>` : ''}</div>`;
           }
           prev = n;
         }
@@ -634,8 +650,8 @@
         for (const r of rs.filter(x => x.fecha === d && x.recurso === cal.recurso)) {
           const i = Math.max(toMin(r.inicio), AP), f = Math.min(toMin(r.fin), CI);
           const hgt = (f - i) / 60 * HH - 2;
-          col += `<div class="wk-ev${choques.includes(r.id) ? ' sel' : ''}" data-id="${esc(r.id)}" style="top:${y(i) + 1}px;height:${hgt}px" title="${esc(`${r.inicio}–${r.fin} · ${r.nombre} · ${r.actividad}`)}">
-            <b>${esc(r.inicio)}–${esc(r.fin)}</b>${hgt > 30 ? esc(r.nombre) : ''}</div>`;
+          col += `<div class="wk-ev${choques.includes(r.id) ? ' sel' : ''}" data-id="${esc(r.id)}" style="top:${y(i) + 1}px;height:${hgt}px" title="${esc(`${fmtRango(r.inicio, r.fin)} · ${r.nombre} · ${r.actividad}`)}">
+            <b>${esc(fmtRango(r.inicio, r.fin))}</b>${hgt > 30 ? esc(r.nombre) : ''}</div>`;
         }
       }
       if (sel && sel.fecha === d && (todos || sel.recurso === cal.recurso)) {
@@ -657,7 +673,7 @@
       const pasado = d < hoy();
       const frac = ocupacion(rs, d, ids), lv = nivel(frac);
       const del = rs.filter(r => r.fecha === d && ids.includes(r.recurso)).sort((a, b) => a.inicio.localeCompare(b.inicio));
-      const chips = del.slice(0, 2).map(r => `<div class="mo-chip" title="${esc(`${r.inicio}–${r.fin} · ${R[r.recurso]?.nombre} · ${r.nombre}`)}">${esc(r.inicio)} ${esc(cal.recurso ? r.nombre : R[r.recurso]?.nombre)}</div>`).join('');
+      const chips = del.slice(0, 2).map(r => `<div class="mo-chip" title="${esc(`${fmtRango(r.inicio, r.fin)} · ${R[r.recurso]?.nombre} · ${r.nombre}`)}">${esc(fmtHora(r.inicio, true))} ${esc(cal.recurso ? r.nombre : R[r.recurso]?.nombre)}</div>`).join('');
       const mas = del.length > 2 ? `<div class="mo-more">+${del.length - 2} más</div>` : '';
       const libre = !del.length && !pasado ? `<div class="mo-free">Todo libre</div>` : '';
       h += `<div class="mo-day${dt.getMonth() !== mes ? ' other' : ''}${pasado ? ' past' : ''}${d === hoy() ? ' today' : ''}${d === sel ? ' sel' : ''}" data-dia="${d}"
@@ -839,7 +855,7 @@
         <td class="c-estado">${estadoHTML}<span class="desc mobile-only">${fmtDur(r.dur)}</span></td>
         <td class="nowrap" data-label="Fecha">${esc(cap(fmtFecha(r.fecha)))}</td>
         <td class="nowrap" data-label="Recurso">${rc?.icono || ''} ${esc(rc?.nombre || r.recurso)}</td>
-        <td class="nowrap" data-label="Horario"><b>${esc(r.inicio)} – ${esc(r.fin)}</b></td>
+        <td class="nowrap" data-label="Horario"><b>${esc(fmtRango(r.inicio, r.fin))}</b></td>
         <td class="nowrap c-dur" data-label="Duración">${fmtDur(r.dur)}</td>
         <td data-label="Responsable" class="${res ? '' : 'c-vacio'}">${res ? esc(r.nombre) : '<span class="muted">—</span>'}</td>
         <td data-label="Actividad" class="${res ? '' : 'c-vacio'}">${res ? `<div>${esc(r.actividad)}${r.descripcion ? `<div class="desc">${esc(r.descripcion)}</div>` : ''}</div>` : '<span class="muted">Disponible</span>'}</td>
@@ -869,7 +885,7 @@
     };
     const lineas = [cols.map(q).join(';')].concat(filasPanel.map(r => [
       r.tipo === 'reservado' ? 'Reservado' : 'Libre', r.fecha, R[r.recurso]?.nombre, R[r.recurso]?.tipo,
-      r.inicio, r.fin, r.dur, r.nombre || '', r.actividad || '', r.descripcion || ''
+      fmtHora(r.inicio), fmtHora(r.fin), r.dur, r.nombre || '', r.actividad || '', r.descripcion || ''
     ].map(q).join(';')));
     const blob = new Blob(['﻿' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
